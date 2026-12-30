@@ -1,0 +1,19 @@
+
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+
+sentences = [
+    "Employees receive 24 days of annual leave.",
+    "Staff members get 24 vacation days every year.",
+    "The company office is located in Bangalore."
+]
+
+embeddings = model.encode(sentences)
+
+for sentence, embedding in zip(sentences, embeddings):
+    print("\nSentence:", sentence)
+    print("Vector dimensions:", len(embedding))
+    print("First five values:", embedding[:5])

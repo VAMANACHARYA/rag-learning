@@ -1,0 +1,58 @@
+
+from sentence_transformers import SentenceTransformer
+import chromadb
+
+# STEP 1: Load embedding model
+model = SentenceTransformer(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+
+# STEP 2: Read document
+with open("documents/company_policy.txt", "r") as file:
+    text = file.read()
+
+# STEP 3: Split document into chunks
+chunks = [
+    chunk.strip()
+    for chunk in text.split("\n\n")
+    if chunk.strip()
+]
+
+print("Total chunks:", len(chunks))
+
+# STEP 4: Generate embeddings
+embeddings = model.encode(chunks)
+
+# STEP 5: Initialize ChromaDB
+client = chromadb.PersistentClient(
+    path="./chroma_db"
+)
+
+collection = client.get_or_create_collection(
+    name="company_policy",
+    metadata={"hnsw:space": "cosine"}
+)
+
+# STEP 6: Store chunks and embeddings
+collection.upsert(
+    ids=[f"chunk_{i}" for i in range(len(chunks))],
+    documents=chunks,
+    embeddings=embeddings.tolist()
+)
+
+print("Documents stored in ChromaDB!")
+
+# STEP 7: Search documents
+question = "How many days of leave do employees get?"
+
+question_embedding = model.encode(question)
+
+results = collection.query(
+    query_embeddings=[question_embedding.tolist()],
+    n_results=2
+)
+
+print("\nRelevant documents:")
+
+for document in results["documents"][0]:
+    print("-", document)
